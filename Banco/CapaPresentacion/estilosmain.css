@@ -1,0 +1,201 @@
+﻿
+/* ESTILOS GENERALES */
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 0;
+    font-family: Arial, Helvetica, sans-serif;
+    background-color: #f3f6fb;
+    color: #263449;
+}
+
+/* ENCABEZADO */
+.encabezado {
+    background-color: #172b4d;
+    color: white;
+    padding: 22px 40px;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.12);
+}
+
+    .encabezado h1 {
+        margin: 0;
+        font-size: 25px;
+    }
+
+/* CONTENEDOR PRINCIPAL */
+.contenedor {
+    width: 90%;
+    max-width: 1150px;
+    margin: 35px auto;
+}
+
+.subtitulo {
+    color: #263b5e;
+    margin: 30px 0 15px;
+    font-size: 21px;
+}
+
+/* TARJETA DE NOTA */
+.tarjeta-nota {
+    background-color: white;
+    padding: 28px;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 4px 15px rgba(23, 43, 77, 0.06);
+}
+
+.etiqueta-nota {
+    display: block;
+    color: #64748b;
+    font-size: 15px;
+    margin-bottom: 10px;
+}
+
+.nota {
+    color: #1d4ed8;
+    font-size: 38px;
+    font-weight: bold;
+}
+
+/* TARJETA DE RESULTADOS */
+.tarjeta-tabla {
+    background-color: white;
+    padding: 22px;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 4px 15px rgba(23, 43, 77, 0.06);
+    overflow-x: auto;
+}
+
+/* TABLA */
+.tabla {
+    width: 100%;
+    border-collapse: collapse;
+    background-color: white;
+}
+
+    .tabla th {
+        background-color: #263b5e;
+        color: white;
+        padding: 15px;
+        text-align: left;
+        font-weight: 600;
+    }
+
+    .tabla td {
+        padding: 14px 15px;
+        border-bottom: 1px solid #e8edf4;
+        text-align: left;
+    }
+
+    .tabla tr:hover td {
+        background-color: #f5f8fc;
+    }
+
+/* ESTADOS DE RESPUESTAS */
+.estado {
+    display: inline-block;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+.estado-correcto {
+    background-color: #dcfce7;
+    color: #166534;
+}
+
+.estado-incorrecto {
+    background-color: #fee2e2;
+    color: #991b1b;
+}
+
+/* MENSAJES */
+.mensaje-vacio {
+    color: #64748b;
+    padding: 18px;
+}
+
+/* ADAPTACIÓN A PANTALLAS PEQUEÑAS */
+@media (max-width: 700px) {
+    .encabezado {
+        padding: 20px;
+    }
+
+    .contenedor {
+        width: 94%;
+        margin: 22px auto;
+    }
+
+    .tarjeta-nota,
+    .tarjeta-tabla {
+        padding: 16px;
+    }
+
+    .tabla th,
+    .tabla td {
+        padding: 10px;
+        font-size: 13px;
+    }
+
+    .nota {
+        font-size: 32px;
+    }
+}
+
+/* BOTONES DE NAVEGACION */
+.acciones {
+    display: flex;
+    gap: 15px;
+    margin-top: 25px;
+    flex-wrap: wrap;
+}
+
+.boton {
+    display: inline-block;
+    background-color: #263b5e;
+    color: white;
+    border: none;
+    padding: 12px 22px;
+    border-radius: 7px;
+    font-size: 14px;
+    font-weight: bold;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+    .boton:hover {
+        background-color: #1d4ed8;
+    }
+
+.boton-secundario {
+    background-color: white;
+    color: #263b5e;
+    border: 1px solid #263b5e;
+}
+
+    .boton-secundario:hover {
+        background-color: #eaf0fa;
+        color: #172b4d;
+    }
+
+/* ESTADO DEL EXAMEN */
+.estado-finalizado {
+    background-color: #dbeafe;
+    color: #1e40af;
+}
+
+@media (max-width: 700px) {
+    .acciones {
+        flex-direction: column;
+    }
+
+    .boton {
+        text-align: center;
+    }
+}
