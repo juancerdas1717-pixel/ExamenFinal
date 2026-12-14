@@ -1,7 +1,7 @@
 ﻿
-
 using System;
 using System.Configuration;
+using System.Data;
 using System.Data.SqlClient;
 using Banco.CapaLogica;
 
@@ -31,77 +31,101 @@ namespace Banco.CapaPresentacion
             try
             {
                 using (SqlConnection conn = new SqlConnection(cadena))
+                using (SqlCommand cmd = new SqlCommand(
+                    "sp_Usuario_ObtenerPorCorreo", conn))
                 {
-                    string sql = @"
-                        SELECT
-                            u.idusuario,
-                            u.correo,
-                            u.clave,
-                            p.nombre,
-                            u.idrol
-                        FROM usuario u
-                        INNER JOIN persona p
-                            ON u.idpersona = p.idpersona
-                        WHERE u.correo = @correo";
+                    cmd.CommandType = CommandType.StoredProcedure;
 
-                    using (SqlCommand cmd = new SqlCommand(sql, conn))
+                    cmd.Parameters.Add(
+                        "@correo", SqlDbType.VarChar, 255).Value = usuario;
+
+                    conn.Open();
+
+                    using (SqlDataReader reader = cmd.ExecuteReader())
                     {
-                        cmd.Parameters.AddWithValue("@correo", usuario);
-
-                        conn.Open();
-
-                        using (SqlDataReader reader = cmd.ExecuteReader())
+                        if (!reader.Read())
                         {
-                            if (reader.Read())
+                            lblMensaje.Text =
+                                "Usuario o contraseña incorrectos.";
+                            return;
+                        }
+
+                        string claveGuardada =
+                            reader["clave"].ToString();
+
+                        bool esValida;
+
+                        if (claveGuardada.StartsWith("PBKDF2$"))
+                        {
+                            esValida = Seguridad.VerificarPassword(
+                                password, claveGuardada);
+                        }
+                        else
+                        {
+                            esValida = password == claveGuardada;
+                        }
+
+                        if (!esValida)
+                        {
+                            lblMensaje.Text =
+                                "Usuario o contraseña incorrectos.";
+                            return;
+                        }
+
+                        int idUsuario = Convert.ToInt32(
+                            reader["idusuario"]);
+
+                        string nombre =
+                            reader["nombre"].ToString();
+
+                        int idRol = Convert.ToInt32(
+                            reader["idrol"]);
+
+                        // Si la contraseña era antigua, actualizarla a PBKDF2.
+                        if (!claveGuardada.StartsWith("PBKDF2$"))
+                        {
+                            string nuevoHash =
+                                Seguridad.CrearHash(password);
+
+                            reader.Close();
+
+                            using (SqlConnection conexionActualizar =
+                                new SqlConnection(cadena))
+                            using (SqlCommand comandoActualizar =
+                                new SqlCommand(
+                                    "sp_Usuario_ActualizarClave",
+                                    conexionActualizar))
                             {
-                                string claveGuardada =
-                                    reader["clave"].ToString();
+                                comandoActualizar.CommandType =
+                                    CommandType.StoredProcedure;
 
-                                bool esValida;
+                                comandoActualizar.Parameters.Add(
+                                    "@idusuario",
+                                    SqlDbType.Int).Value = idUsuario;
 
-                                if (claveGuardada.StartsWith("PBKDF2$"))
-                                {
-                                    esValida = Seguridad.VerificarPassword(
-                                        password, claveGuardada);
-                                }
-                                else
-                                {
-                                    esValida =
-                                        password == claveGuardada;
-                                }
+                                comandoActualizar.Parameters.Add(
+                                    "@clave",
+                                    SqlDbType.VarChar,
+                                    200).Value = nuevoHash;
 
-                                if (esValida)
-                                {
-                                    Session["Examen_IdUsuario"] =
-                                        Convert.ToInt32(reader["idusuario"]);
-
-                                    Session["NombreUsuario"] =
-                                        reader["nombre"].ToString();
-
-                                    Session["Examen_IdRol"] =
-                                        Convert.ToInt32(reader["idrol"]);
-
-                                    Response.Redirect(
-                                        "~/CapaPresentacion/Inicio.aspx");
-                                }
-                                else
-                                {
-                                    lblMensaje.Text =
-                                        "Usuario o contraseña incorrectos.";
-                                }
-                            }
-                            else
-                            {
-                                lblMensaje.Text =
-                                    "Usuario o contraseña incorrectos.";
+                                conexionActualizar.Open();
+                                comandoActualizar.ExecuteNonQuery();
                             }
                         }
+
+                        Session["Examen_IdUsuario"] = idUsuario;
+                        Session["NombreUsuario"] = nombre;
+                        Session["Examen_IdRol"] = idRol;
+
+                        Response.Redirect(
+                            "~/CapaPresentacion/Inicio.aspx");
                     }
                 }
             }
             catch (Exception ex)
             {
-                lblMensaje.Text = "Error al validar: " + ex.Message;
+                lblMensaje.Text =
+                    "Error al validar: " + ex.Message;
             }
         }
     }

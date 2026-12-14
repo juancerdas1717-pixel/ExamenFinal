@@ -1,4 +1,5 @@
 ﻿
+using Banco.CapaLogica;
 using System;
 using System.Collections.Generic;
 using System.Configuration;
@@ -506,8 +507,11 @@ namespace Banco.CapaDatos
             }
         }
 
+
         public static void InsertarUsuario(string correo, string clave, int? idrol, int? idpersona)
         {
+            string claveHash = Seguridad.CrearHash(clave);
+
             using (SqlConnection conexion = new Examen_Datos().ObtenerConexion())
             {
                 using (SqlCommand comando = new SqlCommand("sp_Usuario_Insertar", conexion))
@@ -515,7 +519,7 @@ namespace Banco.CapaDatos
                     comando.CommandType = CommandType.StoredProcedure;
 
                     comando.Parameters.Add("@correo", SqlDbType.VarChar, 50).Value = correo;
-                    comando.Parameters.Add("@clave", SqlDbType.VarChar, 50).Value = clave;
+                    comando.Parameters.Add("@clave", SqlDbType.VarChar, 200).Value = claveHash;
                     comando.Parameters.Add("@idrol", SqlDbType.Int).Value =
                         idrol.HasValue ? (object)idrol.Value : DBNull.Value;
                     comando.Parameters.Add("@idpersona", SqlDbType.Int).Value =
@@ -529,6 +533,8 @@ namespace Banco.CapaDatos
 
         public static void ActualizarUsuario(int idusuario, string correo, string clave, int? idrol, int? idpersona)
         {
+            string claveHash = Seguridad.CrearHash(clave);
+
             using (SqlConnection conexion = new Examen_Datos().ObtenerConexion())
             {
                 using (SqlCommand comando = new SqlCommand("sp_Usuario_Actualizar", conexion))
@@ -537,7 +543,7 @@ namespace Banco.CapaDatos
 
                     comando.Parameters.Add("@idusuario", SqlDbType.Int).Value = idusuario;
                     comando.Parameters.Add("@correo", SqlDbType.VarChar, 50).Value = correo;
-                    comando.Parameters.Add("@clave", SqlDbType.VarChar, 50).Value = clave;
+                    comando.Parameters.Add("@clave", SqlDbType.VarChar, 200).Value = claveHash;
                     comando.Parameters.Add("@idrol", SqlDbType.Int).Value =
                         idrol.HasValue ? (object)idrol.Value : DBNull.Value;
                     comando.Parameters.Add("@idpersona", SqlDbType.Int).Value =
@@ -548,6 +554,7 @@ namespace Banco.CapaDatos
                 }
             }
         }
+
 
         public static void EliminarUsuario(int idusuario)
         {
