@@ -1,0 +1,81 @@
+﻿
+<%@ Master Language="C#" AutoEventWireup="true" CodeBehind="Principal.master.cs" Inherits="Banco.CapaPresentacion.Site1" %>
+
+<!DOCTYPE html>
+<html>
+<head runat="server">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
+    <title>Sistema de Exámenes</title>
+
+    <link href="../css/Principal.css" rel="stylesheet" />
+
+    <asp:ContentPlaceHolder ID="head" runat="server">
+    </asp:ContentPlaceHolder>
+</head>
+<body>
+    <form id="form1" runat="server">
+
+        <header class="encabezado">
+            <h2>Sistema de Exámenes</h2>
+
+            <nav class="menu">
+                <asp:HyperLink ID="lnkInicio" runat="server"
+                    NavigateUrl="~/CapaPresentacion/Inicio.aspx">
+                    Inicio
+                </asp:HyperLink>
+
+                <asp:HyperLink ID="lnkExamen" runat="server"
+                    NavigateUrl="~/CapaPresentacion/Preguntas.aspx">
+                    Realizar examen
+                </asp:HyperLink>
+
+                <asp:HyperLink ID="lnkHistorial" runat="server"
+                    NavigateUrl="~/CapaPresentacion/Historial.aspx">
+                    Mi historial
+                </asp:HyperLink>
+
+                <asp:HyperLink ID="lnkHistorialGeneral" runat="server"
+                    NavigateUrl="~/CapaPresentacion/HistorialGeneral.aspx">
+                    Historial general
+                
+                </asp:HyperLink>
+                <asp:HyperLink ID="lnkRoles" runat="server"
+    NavigateUrl="~/CapaPresentacion/Roles.aspx">
+    Administrar roles
+</asp:HyperLink>
+
+                <asp:HyperLink ID="lnkTipo" runat="server"
+    NavigateUrl="~/CapaPresentacion/Tipo.aspx">
+    Administrar tipos
+</asp:HyperLink>
+
+                <asp:HyperLink ID="lnkPersona" runat="server"
+    NavigateUrl="~/CapaPresentacion/Persona.aspx">
+    Administrar personas
+</asp:HyperLink>
+
+                <asp:HyperLink ID="lnkUsuario" runat="server"
+    NavigateUrl="~/CapaPresentacion/Usuario.aspx">
+    Administrar usuarios
+</asp:HyperLink>
+
+                <asp:HyperLink ID="lnkPreguntasAdmin" runat="server"
+    NavigateUrl="~/CapaPresentacion/PreguntasAdmin.aspx">
+    Administrar preguntas y respuestas
+</asp:HyperLink>
+
+                <asp:Button ID="btnCerrarSesion" runat="server"
+                    Text="Cerrar sesión"
+                    CssClass="boton-salir"
+                    OnClick="btnCerrarSesion_Click" />
+            </nav>
+        </header>
+
+        <main class="contenido">
+            <asp:ContentPlaceHolder ID="ContentPlaceHolder1" runat="server">
+            </asp:ContentPlaceHolder>
+        </main>
+
+    </form>
+</body>
+</html>

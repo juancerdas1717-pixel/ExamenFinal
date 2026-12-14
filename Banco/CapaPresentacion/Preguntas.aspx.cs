@@ -1,4 +1,5 @@
 ﻿
+
 using Banco.CapaDatos;
 using Banco.CapaLogica;
 using System;
@@ -10,6 +11,18 @@ namespace Banco.CapaPresentacion
 {
     public partial class Preguntas : System.Web.UI.Page
     {
+        // Se ejecuta antes de cargar los datos enviados por el navegador.
+        // Es importante para recuperar correctamente la opcion seleccionada.
+        protected void Page_Init(object sender, EventArgs e)
+        {
+            if (IsPostBack &&
+                Session["Examen_IdIntento"] != null &&
+                Session["Examen_Indice"] != null)
+            {
+                PrepararOpcionesPostback();
+            }
+        }
+
         protected void Page_Load(object sender, EventArgs e)
         {
             if (!IsPostBack)
@@ -22,14 +35,13 @@ namespace Banco.CapaPresentacion
         {
             try
             {
-                int idusuario;
-
-                // Por ahora utilizamos el usuario 9 para las pruebas.
-                if (!int.TryParse(Request.QueryString["idusuario"], out idusuario))
+                if (Session["Examen_IdUsuario"] == null)
                 {
-                    lblpregunta.Text = "Usuario no válido. Utilice ?idusuario=9";
+                    Response.Redirect("~/CapaPresentacion/login.aspx");
                     return;
                 }
+
+                int idusuario = Convert.ToInt32(Session["Examen_IdUsuario"]);
 
                 DataTable intento = Examen_Logica.IniciarIntento(idusuario);
 
@@ -40,6 +52,7 @@ namespace Banco.CapaPresentacion
                 }
 
                 Session["Examen_IdUsuario"] = idusuario;
+
                 Session["Examen_IdIntento"] =
                     Convert.ToInt32(intento.Rows[0]["idintento"]);
 
@@ -52,7 +65,47 @@ namespace Banco.CapaPresentacion
             }
             catch (Exception ex)
             {
-                lblpregunta.Text = "Error al iniciar el examen: " + ex.Message;
+                lblpregunta.Text =
+                    "Error al iniciar el examen: " + ex.Message;
+            }
+        }
+
+        // Carga las opciones antes de que WebForms procese
+        // la respuesta seleccionada en una solicitud posterior.
+        private void PrepararOpcionesPostback()
+        {
+            try
+            {
+                List<Cls_Preguntas> preguntas =
+                    Examen_Logica.ObtenerPreguntas();
+
+                int indice =
+                    Convert.ToInt32(Session["Examen_Indice"]);
+
+                if (indice < 0 || indice >= preguntas.Count)
+                    return;
+
+                int idpregunta = preguntas[indice].id;
+
+                List<Cls_Respuetas> respuestas =
+                    Examen_Logica.ObtenerRespuestas(idpregunta);
+
+                rblRespuestas.Items.Clear();
+
+                foreach (Cls_Respuetas respuesta in respuestas)
+                {
+                    rblRespuestas.Items.Add(
+                        new ListItem(
+                            respuesta.Descripcion,
+                            respuesta.id.ToString()
+                        )
+                    );
+                }
+            }
+            catch (Exception ex)
+            {
+                lblpregunta.Text =
+                    "Error al preparar las respuestas: " + ex.Message;
             }
         }
 
@@ -63,7 +116,8 @@ namespace Banco.CapaPresentacion
                 List<Cls_Preguntas> preguntas =
                     Examen_Logica.ObtenerPreguntas();
 
-                int indice = Convert.ToInt32(Session["Examen_Indice"]);
+                int indice =
+                    Convert.ToInt32(Session["Examen_Indice"]);
 
                 if (preguntas.Count == 0)
                 {
@@ -81,59 +135,41 @@ namespace Banco.CapaPresentacion
                 List<Cls_Respuetas> respuestas =
                     Examen_Logica.ObtenerRespuestas(pregunta.id);
 
-                if (respuestas.Count > 4)
+                // Limpiar las opciones de la pregunta anterior.
+                rblRespuestas.Items.Clear();
+
+                // Cargar todas las respuestas disponibles.
+                foreach (Cls_Respuetas respuesta in respuestas)
                 {
-                    lblpregunta.Text =
-                        "Esta pregunta tiene más de cuatro respuestas. Debemos ampliar la interfaz.";
-                    return;
+                    rblRespuestas.Items.Add(
+                        new ListItem(
+                            respuesta.Descripcion,
+                            respuesta.id.ToString()
+                        )
+                    );
                 }
 
                 if (respuestas.Count == 0)
                 {
-                    lblpregunta.Text += " (Esta pregunta no tiene respuestas registradas).";
+                    lblpregunta.Text +=
+                        " (Esta pregunta no tiene respuestas registradas).";
                 }
 
-                RadioButton[] botones =
-                {
-                    RadioButton1,
-                    RadioButton2,
-                    RadioButton3,
-                    RadioButton4
-                };
-
-                int[] idsOpciones = new int[4];
-
-                for (int i = 0; i < botones.Length; i++)
-                {
-                    botones[i].Checked = false;
-                    botones[i].Visible = false;
-                    botones[i].Text = "";
-
-                    if (i < respuestas.Count)
-                    {
-                        botones[i].Visible = true;
-                        botones[i].Text = respuestas[i].Descripcion;
-                        idsOpciones[i] = respuestas[i].id;
-                    }
-                }
-
-                Session["Examen_OpcionesActuales"] = idsOpciones;
-
+                // Recuperar la respuesta que el usuario habia seleccionado.
                 Dictionary<int, int> respuestasGuardadas =
                     (Dictionary<int, int>)Session["Examen_Respuestas"];
 
                 if (respuestasGuardadas.ContainsKey(pregunta.id))
                 {
-                    int respuestaSeleccionada =
-                        respuestasGuardadas[pregunta.id];
+                    string idrespuesta =
+                        respuestasGuardadas[pregunta.id].ToString();
 
-                    for (int i = 0; i < idsOpciones.Length; i++)
+                    ListItem opcion =
+                        rblRespuestas.Items.FindByValue(idrespuesta);
+
+                    if (opcion != null)
                     {
-                        if (idsOpciones[i] == respuestaSeleccionada)
-                        {
-                            botones[i].Checked = true;
-                            break;
-                        }
+                        opcion.Selected = true;
                     }
                 }
 
@@ -153,36 +189,18 @@ namespace Banco.CapaPresentacion
 
         private void GuardarRespuestaActual()
         {
-            RadioButton[] botones =
-            {
-                RadioButton1,
-                RadioButton2,
-                RadioButton3,
-                RadioButton4
-            };
-
-            int[] idsOpciones =
-                (int[])Session["Examen_OpcionesActuales"];
-
-            int idrespuesta = 0;
-
-            for (int i = 0; i < botones.Length; i++)
-            {
-                if (botones[i].Checked)
-                {
-                    idrespuesta = idsOpciones[i];
-                    break;
-                }
-            }
-
-            // Si no seleccionó respuesta, no guardamos nada.
-            if (idrespuesta == 0)
+            // Obtener la opcion seleccionada.
+            if (string.IsNullOrEmpty(rblRespuestas.SelectedValue))
                 return;
+
+            int idrespuesta =
+                Convert.ToInt32(rblRespuestas.SelectedValue);
 
             List<Cls_Preguntas> preguntas =
                 Examen_Logica.ObtenerPreguntas();
 
-            int indice = Convert.ToInt32(Session["Examen_Indice"]);
+            int indice =
+                Convert.ToInt32(Session["Examen_Indice"]);
 
             int idpregunta = preguntas[indice].id;
 
@@ -192,6 +210,7 @@ namespace Banco.CapaPresentacion
             int idusuario =
                 Convert.ToInt32(Session["Examen_IdUsuario"]);
 
+            // Guardar la respuesta mediante la capa logica.
             Examen_Logica.GuardarRespuesta(
                 idintento,
                 idusuario,
@@ -199,6 +218,7 @@ namespace Banco.CapaPresentacion
                 idrespuesta
             );
 
+            // Actualizar las respuestas guardadas en la sesion.
             Dictionary<int, int> respuestasGuardadas =
                 (Dictionary<int, int>)Session["Examen_Respuestas"];
 
@@ -214,11 +234,13 @@ namespace Banco.CapaPresentacion
                 List<Cls_Preguntas> preguntas =
                     Examen_Logica.ObtenerPreguntas();
 
-                int indice = Convert.ToInt32(Session["Examen_Indice"]);
+                int indice =
+                    Convert.ToInt32(Session["Examen_Indice"]);
 
                 if (indice < preguntas.Count - 1)
                 {
                     Session["Examen_Indice"] = indice + 1;
+
                     MostrarPreguntaActual();
                 }
                 else
@@ -230,11 +252,15 @@ namespace Banco.CapaPresentacion
                         Convert.ToInt32(Session["Examen_IdUsuario"]);
 
                     DataTable resultado =
-                        Examen_Logica.FinalizarIntento(idintento, idusuario);
+                        Examen_Logica.FinalizarIntento(
+                            idintento,
+                            idusuario
+                        );
 
                     Session["Examen_Resultado"] = resultado;
 
                     Response.Redirect("Notafinal.aspx", false);
+
                     Context.ApplicationInstance.CompleteRequest();
                 }
             }
@@ -251,11 +277,13 @@ namespace Banco.CapaPresentacion
             {
                 GuardarRespuestaActual();
 
-                int indice = Convert.ToInt32(Session["Examen_Indice"]);
+                int indice =
+                    Convert.ToInt32(Session["Examen_Indice"]);
 
                 if (indice > 0)
                 {
                     Session["Examen_Indice"] = indice - 1;
+
                     MostrarPreguntaActual();
                 }
             }

@@ -1,0 +1,47 @@
+﻿
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background-color: #f4f7fb;
+}
+
+.encabezado {
+    background-color: #123b68;
+    color: white;
+    padding: 20px 35px;
+}
+
+    .encabezado h2 {
+        margin: 0 0 15px 0;
+    }
+
+.menu {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+    .menu a {
+        color: white;
+        text-decoration: none;
+        font-weight: bold;
+    }
+
+        .menu a:hover {
+            color: #b9d8ff;
+        }
+
+.boton-salir {
+    background-color: #ffffff;
+    color: #123b68;
+    border: none;
+    padding: 9px 16px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.contenido {
+    padding: 30px;
+}

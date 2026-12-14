@@ -33,6 +33,15 @@ namespace Banco.CapaPresentacion
         protected global::System.Web.UI.WebControls.Label lblNotaFinal;
 
         /// <summary>
+        /// Control lblEstadoAprobacion.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Label lblEstadoAprobacion;
+
+        /// <summary>
         /// Control gvResultados.
         /// </summary>
         /// <remarks>

@@ -1,0 +1,109 @@
+﻿
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: "Segoe UI", Arial, sans-serif;
+    background: #f2f6fb;
+    color: #183653;
+}
+
+.encabezado {
+    background: #164b7a;
+    color: white;
+    padding: 22px 6%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+    .encabezado h1 {
+        margin: 0;
+        font-size: 25px;
+    }
+
+    .encabezado p {
+        margin: 5px 0 0;
+        color: #d5e9fa;
+    }
+
+.btn-salir {
+    background: #ffffff;
+    color: #164b7a;
+    border: none;
+    padding: 11px 20px;
+    border-radius: 7px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.contenido {
+    max-width: 1050px;
+    margin: 45px auto;
+    padding: 0 20px;
+}
+
+.bienvenida {
+    margin-bottom: 30px;
+}
+
+    .bienvenida h2 {
+        font-size: 27px;
+        margin-bottom: 8px;
+    }
+
+    .bienvenida p {
+        color: #647b91;
+    }
+
+.tarjetas {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 25px;
+}
+
+.tarjeta {
+    background: white;
+    border: 1px solid #dce7f1;
+    border-radius: 13px;
+    padding: 28px;
+    box-shadow: 0 5px 18px rgba(25, 65, 100, 0.07);
+}
+
+.icono {
+    font-size: 35px;
+}
+
+.tarjeta h3 {
+    color: #164b7a;
+    font-size: 21px;
+}
+
+.tarjeta p {
+    color: #647b91;
+    line-height: 1.6;
+    min-height: 50px;
+}
+
+.btn-accion {
+    display: inline-block;
+    margin-top: 12px;
+    background: #2187d0;
+    color: white;
+    text-decoration: none;
+    padding: 12px 18px;
+    border-radius: 7px;
+    font-weight: 600;
+}
+
+    .btn-accion:hover {
+        background: #1266a8;
+    }
+
+footer {
+    text-align: center;
+    color: #8193a4;
+    padding: 25px;
+}

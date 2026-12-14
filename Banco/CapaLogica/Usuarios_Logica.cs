@@ -1,58 +1,69 @@
-﻿using Banco.CapaDatos;
+﻿
+using Banco.CapaDatos;
 using System;
-using System.Collections.Generic;
 using System.Configuration;
+using System.Data;
 using System.Data.SqlClient;
-using System.Linq;
-using System.Web;
 
 namespace Banco.CapaLogica
 {
     public class Usuarios_Logica
     {
+        public static DataTable ObtenerUsuario(string correo, string clave)
 
-
-        public static int  validausuario(string correo, string clave)
         {
+            string connectionString =
+                ConfigurationManager.ConnectionStrings["conexion"].ConnectionString;
 
-            int resultado = 0;
-
-            cls_usuarios.correo = correo;
-            cls_usuarios.clave = clave;
-
-            string connectionString = ConfigurationManager.ConnectionStrings["conexion"].ConnectionString;
-
-            try
+            using (SqlConnection conexion = new SqlConnection(connectionString))
             {
-                using (SqlConnection conexion = new SqlConnection(connectionString))
-                using (SqlCommand comando = new SqlCommand("SELECT correo, clave,nombre  FROM usuarios WHERE correo = @correo AND clave = @clave", conexion))
-                {
-                    // Usar parámetros evita inyección SQL
-                    comando.Parameters.AddWithValue("@correo", cls_usuarios.correo);
-                    comando.Parameters.AddWithValue("@clave", cls_usuarios.clave);
+                string consulta = @"
+                    SELECT
+                        u.idusuario,
+                        u.correo,
+                        p.nombre,
+                        u.idrol,
+                        r.descripcion AS rol
+                    FROM usuario u
+                    INNER JOIN persona p
+                        ON u.idpersona = p.idpersona
+                    LEFT JOIN roles r
+                        ON u.idrol = r.idrol
+                    WHERE u.correo = @correo
+                    AND u.clave = @clave";
 
-                    conexion.Open();
-                    using (SqlDataReader registro = comando.ExecuteReader())
+                using (SqlCommand comando = new SqlCommand(consulta, conexion))
+                {
+                    comando.Parameters.AddWithValue("@correo", correo);
+                    comando.Parameters.AddWithValue("@clave", clave);
+
+                    using (SqlDataAdapter adaptador =
+                        new SqlDataAdapter(comando))
                     {
-                        if (registro.Read())
-                        {   
-                            cls_usuarios.SetNombre(registro["nombre"].ToString());
-                            return resultado = 1; // Usuario válido
-                        }
-                        else
-                        {
-                            return resultado = 0; // Usuario inválido
-                        }
+                        DataTable resultado = new DataTable();
+                        adaptador.Fill(resultado);
+
+                        return resultado;
                     }
                 }
             }
-            catch (Exception)
-            {
+        }
 
-               return resultado = 0;
+public static int validausuario(string correo, string clave)
+        {
+            DataTable usuario = ObtenerUsuario(correo, clave);
+
+            if (usuario.Rows.Count > 0)
+            {
+                cls_usuarios.SetNombre(usuario.Rows[0]["nombre"].ToString());
+                return 1;
             }
-           
-            }
+
+            return 0;
         }
 
     }
+}
+        
+    
+

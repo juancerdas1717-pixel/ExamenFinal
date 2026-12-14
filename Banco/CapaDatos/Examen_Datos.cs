@@ -245,5 +245,480 @@ namespace Banco.CapaDatos
                 }
             }
         }
+
+
+        // 9. Obtener todos los roles
+        public DataTable ObtenerRoles()
+        {
+            using (SqlConnection conexion = ObtenerConexion())
+            using (SqlCommand comando = new SqlCommand(
+                "sp_Roles_Listar", conexion))
+            {
+                comando.CommandType = CommandType.StoredProcedure;
+
+                using (SqlDataAdapter adaptador =
+                    new SqlDataAdapter(comando))
+                {
+                    DataTable resultado = new DataTable();
+                    adaptador.Fill(resultado);
+                    return resultado;
+                }
+            }
+        }
+
+        // 10. Insertar un nuevo rol
+        public void InsertarRol(string descripcion)
+        {
+            using (SqlConnection conexion = ObtenerConexion())
+            using (SqlCommand comando = new SqlCommand(
+                "sp_Roles_Insertar", conexion))
+            {
+                comando.CommandType = CommandType.StoredProcedure;
+
+                comando.Parameters.Add("@descripcion", SqlDbType.VarChar, 100)
+                    .Value = descripcion;
+
+                conexion.Open();
+                comando.ExecuteNonQuery();
+            }
+        }
+
+        // 11. Actualizar un rol
+        public void ActualizarRol(int idrol, string descripcion)
+        {
+            using (SqlConnection conexion = ObtenerConexion())
+            using (SqlCommand comando = new SqlCommand(
+                "sp_Roles_Actualizar", conexion))
+            {
+                comando.CommandType = CommandType.StoredProcedure;
+
+                comando.Parameters.Add("@idrol", SqlDbType.Int)
+                    .Value = idrol;
+
+                comando.Parameters.Add("@descripcion", SqlDbType.VarChar, 100)
+                    .Value = descripcion;
+
+                conexion.Open();
+                comando.ExecuteNonQuery();
+            }
+        }
+
+        // 12. Eliminar un rol
+        public void EliminarRol(int idrol)
+        {
+            using (SqlConnection conexion = ObtenerConexion())
+            using (SqlCommand comando = new SqlCommand(
+                "sp_Roles_Eliminar", conexion))
+            {
+                comando.CommandType = CommandType.StoredProcedure;
+
+                comando.Parameters.Add("@idrol", SqlDbType.Int)
+                    .Value = idrol;
+
+                conexion.Open();
+                comando.ExecuteNonQuery();
+            }
+        }
+
+
+        // 13. Obtener todos los tipos
+        public DataTable ObtenerTipos()
+        {
+            using (SqlConnection conexion = ObtenerConexion())
+            using (SqlCommand comando = new SqlCommand(
+                "sp_Tipo_Listar", conexion))
+            {
+                comando.CommandType = CommandType.StoredProcedure;
+
+                using (SqlDataAdapter adaptador =
+                    new SqlDataAdapter(comando))
+                {
+                    DataTable resultado = new DataTable();
+                    adaptador.Fill(resultado);
+                    return resultado;
+                }
+            }
+        }
+
+        // 14. Insertar un tipo
+        public void InsertarTipo(string descripcion)
+        {
+            using (SqlConnection conexion = ObtenerConexion())
+            using (SqlCommand comando = new SqlCommand(
+                "sp_Tipo_Insertar", conexion))
+            {
+                comando.CommandType = CommandType.StoredProcedure;
+
+                comando.Parameters.Add("@descripcion", SqlDbType.VarChar, 100)
+                    .Value = descripcion;
+
+                conexion.Open();
+                comando.ExecuteNonQuery();
+            }
+        }
+
+        // 15. Actualizar un tipo
+        public void ActualizarTipo(int idtipo, string descripcion)
+        {
+            using (SqlConnection conexion = ObtenerConexion())
+            using (SqlCommand comando = new SqlCommand(
+                "sp_Tipo_Actualizar", conexion))
+            {
+                comando.CommandType = CommandType.StoredProcedure;
+
+                comando.Parameters.Add("@idtipo", SqlDbType.Int)
+                    .Value = idtipo;
+
+                comando.Parameters.Add("@descripcion", SqlDbType.VarChar, 100)
+                    .Value = descripcion;
+
+                conexion.Open();
+                comando.ExecuteNonQuery();
+            }
+        }
+
+        // 16. Eliminar un tipo
+        public void EliminarTipo(int idtipo)
+        {
+            using (SqlConnection conexion = ObtenerConexion())
+            using (SqlCommand comando = new SqlCommand(
+                "sp_Tipo_Eliminar", conexion))
+            {
+                comando.CommandType = CommandType.StoredProcedure;
+
+                comando.Parameters.Add("@idtipo", SqlDbType.Int)
+                    .Value = idtipo;
+
+                conexion.Open();
+                comando.ExecuteNonQuery();
+            }
+        }
+        // 17. Obtener todas las personas
+        public DataTable ObtenerPersonas()
+        {
+            using (SqlConnection conexion = ObtenerConexion())
+            using (SqlCommand comando = new SqlCommand(
+                "sp_Persona_Listar", conexion))
+            {
+                comando.CommandType = CommandType.StoredProcedure;
+
+                using (SqlDataAdapter adaptador = new SqlDataAdapter(comando))
+                {
+                    DataTable resultado = new DataTable();
+                    adaptador.Fill(resultado);
+                    return resultado;
+                }
+            }
+        }
+
+        // 18. Insertar una persona
+        public void InsertarPersona(
+            string nombre,
+            string tipoEmpleado,
+            int? idtipo)
+        {
+            using (SqlConnection conexion = ObtenerConexion())
+            using (SqlCommand comando = new SqlCommand(
+                "sp_Persona_Insertar", conexion))
+            {
+                comando.CommandType = CommandType.StoredProcedure;
+
+                comando.Parameters.Add("@nombre", SqlDbType.VarChar, 100)
+                    .Value = nombre;
+
+                comando.Parameters.Add("@tipoEmpleado", SqlDbType.NVarChar, 20)
+                    .Value = string.IsNullOrWhiteSpace(tipoEmpleado)
+                    ? (object)DBNull.Value : tipoEmpleado;
+
+                comando.Parameters.Add("@idtipo", SqlDbType.Int)
+                    .Value = idtipo.HasValue
+                    ? (object)idtipo.Value : DBNull.Value;
+
+                conexion.Open();
+                comando.ExecuteNonQuery();
+            }
+        }
+
+        // 19. Actualizar una persona
+        public void ActualizarPersona(
+            int idpersona,
+            string nombre,
+            string tipoEmpleado,
+            int? idtipo)
+        {
+            using (SqlConnection conexion = ObtenerConexion())
+            using (SqlCommand comando = new SqlCommand(
+                "sp_Persona_Actualizar", conexion))
+            {
+                comando.CommandType = CommandType.StoredProcedure;
+
+                comando.Parameters.Add("@idpersona", SqlDbType.Int)
+                    .Value = idpersona;
+
+                comando.Parameters.Add("@nombre", SqlDbType.VarChar, 100)
+                    .Value = nombre;
+
+                comando.Parameters.Add("@tipoEmpleado", SqlDbType.NVarChar, 20)
+                    .Value = string.IsNullOrWhiteSpace(tipoEmpleado)
+                    ? (object)DBNull.Value : tipoEmpleado;
+
+                comando.Parameters.Add("@idtipo", SqlDbType.Int)
+                    .Value = idtipo.HasValue
+                    ? (object)idtipo.Value : DBNull.Value;
+
+                conexion.Open();
+                comando.ExecuteNonQuery();
+            }
+        }
+
+        // 20. Eliminar una persona
+        public void EliminarPersona(int idpersona)
+        {
+            using (SqlConnection conexion = ObtenerConexion())
+            using (SqlCommand comando = new SqlCommand(
+                "sp_Persona_Eliminar", conexion))
+            {
+                comando.CommandType = CommandType.StoredProcedure;
+
+                comando.Parameters.Add("@idpersona", SqlDbType.Int)
+                    .Value = idpersona;
+
+                conexion.Open();
+                comando.ExecuteNonQuery();
+            }
+        }
+
+
+        public static DataTable ObtenerUsuarios()
+        {
+            using (SqlConnection conexion = new Examen_Datos().ObtenerConexion())
+            {
+                using (SqlCommand comando = new SqlCommand("sp_Usuario_Listar", conexion))
+                {
+                    comando.CommandType = CommandType.StoredProcedure;
+
+                    DataTable tabla = new DataTable();
+                    SqlDataAdapter adaptador = new SqlDataAdapter(comando);
+                    adaptador.Fill(tabla);
+
+                    return tabla;
+                }
+            }
+        }
+
+        public static void InsertarUsuario(string correo, string clave, int? idrol, int? idpersona)
+        {
+            using (SqlConnection conexion = new Examen_Datos().ObtenerConexion())
+            {
+                using (SqlCommand comando = new SqlCommand("sp_Usuario_Insertar", conexion))
+                {
+                    comando.CommandType = CommandType.StoredProcedure;
+
+                    comando.Parameters.Add("@correo", SqlDbType.VarChar, 50).Value = correo;
+                    comando.Parameters.Add("@clave", SqlDbType.VarChar, 50).Value = clave;
+                    comando.Parameters.Add("@idrol", SqlDbType.Int).Value =
+                        idrol.HasValue ? (object)idrol.Value : DBNull.Value;
+                    comando.Parameters.Add("@idpersona", SqlDbType.Int).Value =
+                        idpersona.HasValue ? (object)idpersona.Value : DBNull.Value;
+
+                    conexion.Open();
+                    comando.ExecuteNonQuery();
+                }
+            }
+        }
+
+        public static void ActualizarUsuario(int idusuario, string correo, string clave, int? idrol, int? idpersona)
+        {
+            using (SqlConnection conexion = new Examen_Datos().ObtenerConexion())
+            {
+                using (SqlCommand comando = new SqlCommand("sp_Usuario_Actualizar", conexion))
+                {
+                    comando.CommandType = CommandType.StoredProcedure;
+
+                    comando.Parameters.Add("@idusuario", SqlDbType.Int).Value = idusuario;
+                    comando.Parameters.Add("@correo", SqlDbType.VarChar, 50).Value = correo;
+                    comando.Parameters.Add("@clave", SqlDbType.VarChar, 50).Value = clave;
+                    comando.Parameters.Add("@idrol", SqlDbType.Int).Value =
+                        idrol.HasValue ? (object)idrol.Value : DBNull.Value;
+                    comando.Parameters.Add("@idpersona", SqlDbType.Int).Value =
+                        idpersona.HasValue ? (object)idpersona.Value : DBNull.Value;
+
+                    conexion.Open();
+                    comando.ExecuteNonQuery();
+                }
+            }
+        }
+
+        public static void EliminarUsuario(int idusuario)
+        {
+            using (SqlConnection conexion = new Examen_Datos().ObtenerConexion())
+            {
+                using (SqlCommand comando = new SqlCommand("sp_Usuario_Eliminar", conexion))
+                {
+                    comando.CommandType = CommandType.StoredProcedure;
+
+                    comando.Parameters.Add("@idusuario", SqlDbType.Int).Value = idusuario;
+
+                    conexion.Open();
+                    comando.ExecuteNonQuery();
+                }
+            }
+        }
+
+        // 21. Obtener todas las preguntas para administración
+        public DataTable ObtenerTodasLasPreguntas()
+        {
+            using (SqlConnection conexion = ObtenerConexion())
+            using (SqlCommand comando = new SqlCommand(
+                "sp_Preguntas_ListarTodas", conexion))
+            {
+                comando.CommandType = CommandType.StoredProcedure;
+
+                DataTable resultado = new DataTable();
+                SqlDataAdapter adaptador = new SqlDataAdapter(comando);
+                adaptador.Fill(resultado);
+
+                return resultado;
+            }
+        }
+
+        // 22. Insertar una pregunta
+        public void InsertarPregunta(string descripcion)
+        {
+            using (SqlConnection conexion = ObtenerConexion())
+            using (SqlCommand comando = new SqlCommand(
+                "sp_Preguntas_Insertar", conexion))
+            {
+                comando.CommandType = CommandType.StoredProcedure;
+
+                comando.Parameters.Add("@descripcion", SqlDbType.VarChar, 50)
+                    .Value = descripcion;
+
+                conexion.Open();
+                comando.ExecuteNonQuery();
+            }
+        }
+
+        // 23. Actualizar una pregunta
+        public void ActualizarPregunta(int idpregunta, string descripcion)
+        {
+            using (SqlConnection conexion = ObtenerConexion())
+            using (SqlCommand comando = new SqlCommand(
+                "sp_Preguntas_Actualizar", conexion))
+            {
+                comando.CommandType = CommandType.StoredProcedure;
+
+                comando.Parameters.Add("@idpregunta", SqlDbType.Int)
+                    .Value = idpregunta;
+
+                comando.Parameters.Add("@descripcion", SqlDbType.VarChar, 50)
+                    .Value = descripcion;
+
+                conexion.Open();
+                comando.ExecuteNonQuery();
+            }
+        }
+
+        // 24. Eliminar una pregunta
+        public void EliminarPregunta(int idpregunta)
+        {
+            using (SqlConnection conexion = ObtenerConexion())
+            using (SqlCommand comando = new SqlCommand(
+                "sp_Preguntas_Eliminar", conexion))
+            {
+                comando.CommandType = CommandType.StoredProcedure;
+
+                comando.Parameters.Add("@idpregunta", SqlDbType.Int)
+                    .Value = idpregunta;
+
+                conexion.Open();
+                comando.ExecuteNonQuery();
+            }
+        }
+
+        // 25. Obtener respuestas de una pregunta para administración
+        public DataTable ObtenerRespuestasPorPregunta(int idpregunta)
+        {
+            using (SqlConnection conexion = ObtenerConexion())
+            using (SqlCommand comando = new SqlCommand(
+               "sp_Respuestas_ListarPorPreguntaAdmin", conexion))
+            {
+                comando.CommandType = CommandType.StoredProcedure;
+
+                comando.Parameters.Add("@idpregunta", SqlDbType.Int)
+                    .Value = idpregunta;
+
+                DataTable resultado = new DataTable();
+                SqlDataAdapter adaptador = new SqlDataAdapter(comando);
+                adaptador.Fill(resultado);
+
+                return resultado;
+            }
+        }
+
+        // 26. Insertar una respuesta
+        public void InsertarRespuesta(
+            string descripcion, int idpregunta, bool correta)
+        {
+            using (SqlConnection conexion = ObtenerConexion())
+            using (SqlCommand comando = new SqlCommand(
+                "sp_Respuestas_Insertar", conexion))
+            {
+                comando.CommandType = CommandType.StoredProcedure;
+
+                comando.Parameters.Add("@descripcion", SqlDbType.VarChar, 50)
+                    .Value = descripcion;
+
+                comando.Parameters.Add("@idpregunta", SqlDbType.Int)
+                    .Value = idpregunta;
+
+                comando.Parameters.Add("@correta", SqlDbType.Bit)
+                    .Value = correta;
+
+                conexion.Open();
+                comando.ExecuteNonQuery();
+            }
+        }
+
+        // 27. Actualizar una respuesta
+        public void ActualizarRespuesta(
+            int idrespuesta, string descripcion, bool correta)
+        {
+            using (SqlConnection conexion = ObtenerConexion())
+            using (SqlCommand comando = new SqlCommand(
+                "sp_Respuestas_Actualizar", conexion))
+            {
+                comando.CommandType = CommandType.StoredProcedure;
+
+                comando.Parameters.Add("@idrespuesta", SqlDbType.Int)
+                    .Value = idrespuesta;
+
+                comando.Parameters.Add("@descripcion", SqlDbType.VarChar, 50)
+                    .Value = descripcion;
+
+                comando.Parameters.Add("@correta", SqlDbType.Bit)
+                    .Value = correta;
+
+                conexion.Open();
+                comando.ExecuteNonQuery();
+            }
+        }
+
+        // 28. Eliminar una respuesta
+        public void EliminarRespuesta(int idrespuesta)
+        {
+            using (SqlConnection conexion = ObtenerConexion())
+            using (SqlCommand comando = new SqlCommand(
+                "sp_Respuestas_Eliminar", conexion))
+            {
+                comando.CommandType = CommandType.StoredProcedure;
+
+                comando.Parameters.Add("@idrespuesta", SqlDbType.Int)
+                    .Value = idrespuesta;
+
+                conexion.Open();
+                comando.ExecuteNonQuery();
+            }
+        }
     }
-}
+    }

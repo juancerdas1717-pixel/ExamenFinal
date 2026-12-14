@@ -36,6 +36,21 @@ namespace Banco.CapaPresentacion
 
                 // Mostrar únicamente el número para evitar texto duplicado
                 lblNotaFinal.Text = nota.ToString("0.00");
+                string estado =
+    Examen_Logica.ObtenerEstadoAprobacion(nota);
+
+                lblEstadoAprobacion.Text = estado;
+
+                if (estado == "Aprobado")
+                {
+                    lblEstadoAprobacion.CssClass =
+                        "estado-aprobacion aprobado";
+                }
+                else
+                {
+                    lblEstadoAprobacion.CssClass =
+                        "estado-aprobacion reprobado";
+                }
 
                 if (resultado.Columns.Contains("aciertos") &&
                     resultado.Columns.Contains("totalPreguntas"))

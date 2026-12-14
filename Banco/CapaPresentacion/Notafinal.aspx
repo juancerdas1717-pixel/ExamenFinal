@@ -28,6 +28,11 @@
                     runat="server"
                     CssClass="nota">
                 </asp:Label>
+                <asp:Label
+    ID="lblEstadoAprobacion"
+    runat="server"
+    CssClass="estado-aprobacion">
+</asp:Label>
             </section>
 
             <h2 class="subtitulo">Detalle de respuestas</h2>
