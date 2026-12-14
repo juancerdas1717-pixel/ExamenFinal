@@ -1,65 +1,1062 @@
-﻿
+﻿/*
+    ExamenDB.sql
+    Reconstruccion inicial de la base de datos del sistema de examenes.
 
--- comentarios  SQL
-
-/*
-linea 1
-linea 2
-linea 3
+    IMPORTANTE:
+    - Este script crea una base NUEVA llamada ExamenDB.
+    - Ejecutar completo en SQL 
+    - Las contraseñas de usuarios no se insertan aqui: el sistema las almacena
+      mediante PBKDF2 desde la capa C#.
 */
--- DDL - Lenguaje de definicion de datos(Create, alter, drop) crear la base base de datos
 
-create database BANCO
-use BANCO
+USE master;
+GO
 
--- Crear tabla
+IF DB_ID(N'ExamenDB') IS NOT NULL
+BEGIN
+    THROW 51000, 'La base ExamenDB ya existe. Para proteger sus datos, este script no la elimina ni la sobrescribe.', 1;
+END;
+GO
 
-create table cliente
+CREATE DATABASE ExamenDB;
+GO
+
+USE ExamenDB;
+GO
+
+/* =========================================================
+   1. TABLAS
+   ========================================================= */
+
+CREATE TABLE dbo.roles
 (
-   codigo int primary key,  -- no puede ser nulo, no se puede repetir
-   nombre varchar(50) not null, -- not  null indica que es obligatorio
-   edad int null, 
-   saldo money 
-)
+    idrol INT IDENTITY(1,1) NOT NULL,
+    descripcion VARCHAR(50) NULL,
+    CONSTRAINT PK_roles PRIMARY KEY CLUSTERED (idrol)
+);
+GO
 
-create table cuentacliente
+CREATE TABLE dbo.tipo
 (
-  codigo int primary key,
-  tipo varchar(20) not null,
-  codigocliente int foreign key references cliente(codigo)
-)
+    idtipo INT IDENTITY(1,1) NOT NULL,
+    descripcion VARCHAR(30) NULL,
+    CONSTRAINT PK_tipo PRIMARY KEY CLUSTERED (idtipo)
+);
+GO
 
--- DML lenguame de manipulacion de datos (insert, update, delete, select)
--- Insert Agregar registros
-insert into cliente (codigo, nombre, edad, saldo)
-values (100, 'Juan Perez', 30, 600),
-       (200, 'Julieta Castro', 35, 800),
-       (300, 'Bryan Ruiz', 39, 100),
-       (400, 'Jean Morera', 25, 400)
+CREATE TABLE dbo.persona
+(
+    idpersona INT IDENTITY(1,1) NOT NULL,
+    nombre VARCHAR(100) NOT NULL,
+    tipoEmpleado NVARCHAR(20) NULL,
+    idtipo INT NULL,
+    CONSTRAINT PK_persona PRIMARY KEY CLUSTERED (idpersona),
+    CONSTRAINT FK_persona_tipo FOREIGN KEY (idtipo)
+        REFERENCES dbo.tipo(idtipo)
+);
+GO
 
---Select para consultas
-select codigo, nombre from cliente
-select * from cliente 
-select * from cliente where edad >35
-select * from cliente where codigo = 400
-select AVG(edad) as Promedio from cliente
-select max(saldo) as Edad from cliente
+CREATE TABLE dbo.usuario
+(
+    idusuario INT IDENTITY(1,1) NOT NULL,
+    correo VARCHAR(50) NOT NULL,
+    clave VARCHAR(200) NOT NULL,
+    idrol INT NULL,
+    idpersona INT NULL,
+    CONSTRAINT PK_usuario PRIMARY KEY CLUSTERED (idusuario),
+    CONSTRAINT FK_usuario_roles FOREIGN KEY (idrol)
+        REFERENCES dbo.roles(idrol),
+    CONSTRAINT FK_usuario_persona FOREIGN KEY (idpersona)
+        REFERENCES dbo.persona(idpersona)
+);
+GO
 
--- update Actualizar registros
-update cliente set edad = 55, saldo = 5000 where codigo = 100
-select * from cliente
+CREATE TABLE dbo.pregunta
+(
+    idpregunta INT IDENTITY(1,1) NOT NULL,
+    descripcion VARCHAR(50) NULL,
+    CONSTRAINT PK_pregunta PRIMARY KEY CLUSTERED (idpregunta)
+);
+GO
 
--- delete eliminar registros
-delete cliente where codigo = 200
+CREATE TABLE dbo.respuesta
+(
+    idrespuesta INT IDENTITY(1,1) NOT NULL,
+    descripcion VARCHAR(50) NOT NULL,
+    idpregunta INT NULL,
+    correta BIT NULL,
+    CONSTRAINT PK_respuesta PRIMARY KEY CLUSTERED (idrespuesta),
+    CONSTRAINT FK_respuesta_pregunta FOREIGN KEY (idpregunta)
+        REFERENCES dbo.pregunta(idpregunta),
+    CONSTRAINT UQ_respuesta_idrespuesta_idpregunta
+        UNIQUE NONCLUSTERED (idrespuesta, idpregunta)
+);
+GO
+
+CREATE TABLE dbo.examen
+(
+    idexamen INT IDENTITY(1,1) NOT NULL,
+    idusuario INT NULL,
+    nota FLOAT NULL,
+    idpregunta INT NULL,
+    CONSTRAINT PK_examen PRIMARY KEY CLUSTERED (idexamen),
+    CONSTRAINT CK_examen_nota CHECK (nota >= 0 AND nota <= 100),
+    CONSTRAINT FK_examen_usuario FOREIGN KEY (idusuario)
+        REFERENCES dbo.usuario(idusuario),
+    CONSTRAINT FK_examen_pregunta FOREIGN KEY (idpregunta)
+        REFERENCES dbo.pregunta(idpregunta)
+);
+GO
+
+CREATE TABLE dbo.intentoExamen
+(
+    idintento INT IDENTITY(1,1) NOT NULL,
+    idusuario INT NOT NULL,
+    fechaInicio DATETIME2(7) NOT NULL
+        CONSTRAINT DF_intentoExamen_fechaInicio DEFAULT (SYSDATETIME()),
+    fechaFin DATETIME2(7) NULL,
+    estado VARCHAR(15) NOT NULL
+        CONSTRAINT DF_intentoExamen_estado DEFAULT ('EnCurso'),
+    totalPreguntas INT NOT NULL
+        CONSTRAINT DF_intentoExamen_totalPreguntas DEFAULT (0),
+    aciertos INT NULL,
+    nota DECIMAL(5,2) NULL,
+    CONSTRAINT PK_intentoExamen PRIMARY KEY CLUSTERED (idintento),
+    CONSTRAINT CK_intento_estado
+        CHECK (estado = 'Finalizado' OR estado = 'EnCurso'),
+    CONSTRAINT CK_intento_nota
+        CHECK (nota IS NULL OR (nota >= 0 AND nota <= 100)),
+    CONSTRAINT FK_intento_usuario FOREIGN KEY (idusuario)
+        REFERENCES dbo.usuario(idusuario)
+);
+GO
+
+CREATE TABLE dbo.detalleIntento
+(
+    iddetalle INT IDENTITY(1,1) NOT NULL,
+    idintento INT NOT NULL,
+    idpregunta INT NOT NULL,
+    preguntaTexto NVARCHAR(1000) NOT NULL,
+    idrespuesta INT NULL,
+    respuestaTexto NVARCHAR(500) NULL,
+    esCorrecta BIT NULL,
+    CONSTRAINT PK_detalleIntento PRIMARY KEY CLUSTERED (iddetalle),
+    CONSTRAINT UQ_detalle_pregunta UNIQUE NONCLUSTERED (idintento, idpregunta),
+    CONSTRAINT FK_detalle_intento FOREIGN KEY (idintento)
+        REFERENCES dbo.intentoExamen(idintento),
+    CONSTRAINT FK_detalle_pregunta FOREIGN KEY (idpregunta)
+        REFERENCES dbo.pregunta(idpregunta),
+    CONSTRAINT FK_detalle_respuesta_pregunta
+        FOREIGN KEY (idrespuesta, idpregunta)
+        REFERENCES dbo.respuesta(idrespuesta, idpregunta)
+);
+GO
+
+/* =========================================================
+   1.1 DATOS INICIALES: ROLES Y TIPOS
+   ========================================================= */
+
+SET IDENTITY_INSERT dbo.roles ON;
+
+INSERT INTO dbo.roles (idrol, descripcion)
+VALUES
+    (1, 'administrador'),
+    (2, 'usuario'),
+    (3, 'empleado');
+
+SET IDENTITY_INSERT dbo.roles OFF;
+GO
+
+SET IDENTITY_INSERT dbo.tipo ON;
+
+INSERT INTO dbo.tipo (idtipo, descripcion)
+VALUES
+    (1, 'estudiantes'),
+    (2, 'profesores');
+
+SET IDENTITY_INSERT dbo.tipo OFF;
+GO
 
 
-/*
-CRUD
-
-C - CREATE
-R - READ
-U - UPDATE
-D - BORRAR 
 
 
-*/
+
+/* =========================================================
+   2. ÍNDICES
+   ========================================================= */
+
+CREATE NONCLUSTERED INDEX IX_intentoExamen_idusuario
+    ON dbo.intentoExamen(idusuario);
+GO
+
+CREATE NONCLUSTERED INDEX IX_detalleIntento_idpregunta
+    ON dbo.detalleIntento(idpregunta);
+GO
+
+CREATE NONCLUSTERED INDEX IX_respuesta_idpregunta
+    ON dbo.respuesta(idpregunta);
+GO
+
+/* =========================================================
+   3. DATOS INICIALES
+   ========================================================= */
+
+SET IDENTITY_INSERT dbo.pregunta ON;
+INSERT INTO dbo.pregunta (idpregunta, descripcion)
+VALUES
+    (1, 'la suma de 2+2='),
+    (2, 'el dia tiene 24h?'),
+    (3, 'El sol es redondo?'),
+    (6, 'Donde viven los Goron en el video juego Zelda?'),
+    (7, 'Nombre del vestido de la princesa Diana subastado'),
+    (8, 'Cual video juego gano el GOT 2026?'),
+    (9, 'Cual es el rio más largo del mundo?'),
+    (10, 'Cuantos corazones tiene un pulpo?'),
+    (11, 'Quien escribio la Odisea?'),
+    (12, 'En cual continente se encuentra Ecuador?'),
+    (13, 'Cuando acabo la segunda guerra mundial?'),
+    (14, 'Cual tipo de dato se utiliza para un entero?'),
+    (15, 'Cual es el video juego mas vendido de la historia'),
+    (16, 'Cual es la consola más vendida ?'),
+    (17, 'Cual es el planeta más grande del sistema solar?'),
+    (18, 'Cuantos continentes hay en el mundo?'),
+    (19, 'En que país se encuentra la torre Eiffel?'),
+    (20, 'Cual es el animal terrestre más rapido?'),
+    (21, 'Como se llama el personaje principal de Zelda?'),
+    (22, 'Cual empresa desarolló Minecraft?');
+SET IDENTITY_INSERT dbo.pregunta OFF;
+GO
+
+SET IDENTITY_INSERT dbo.respuesta ON;
+INSERT INTO dbo.respuesta (idrespuesta, descripcion, idpregunta, correta)
+VALUES
+    (1, '4', 1, 1),
+    (2, '2', 1, 0),
+    (3, '1', 1, 0),
+    (4, 'nose', 1, 0),
+    (5, 'si', 2, 1),
+    (6, 'no', 2, 0),
+    (7, 'si', 3, 1),
+    (8, 'no', 3, 0),
+    (9, 'En el volcan(montaña de la muerte)', 6, 1),
+    (10, 'En las llanuras', 6, 0),
+    (11, 'El lago', 6, 0),
+    (13, 'En el castillo de hyrule', 6, 0),
+    (14, 'Mahjolnir', 7, 0),
+    (15, 'Negro alado', 7, 0),
+    (16, 'Vestido de la venganza', 7, 1),
+    (17, 'Desfile de plumas', 7, 0),
+    (18, 'Zelda Ocarina Of Time remake', 8, 0),
+    (19, 'GTA VI', 8, 1),
+    (20, 'CYBERPUNK 2077', 8, 0),
+    (21, 'LA SAGA THE LAST OF US', 8, 0),
+    (22, 'El reventazón', 9, 0),
+    (23, 'el rio nilo', 9, 0),
+    (24, 'el amazonas', 9, 1),
+    (25, 'el rio  pacuare', 9, 0),
+    (26, 'Uno', 10, 0),
+    (27, 'Dos', 10, 0),
+    (28, 'Tres', 10, 1),
+    (29, 'Cuatro', 10, 0),
+    (30, 'Edipo', 11, 0),
+    (31, 'Homero', 11, 1),
+    (32, 'Carlos Durant', 11, 0),
+    (33, 'Dicaprio', 11, 0),
+    (34, 'Centro America', 12, 0),
+    (35, 'America', 12, 1),
+    (36, 'ASIA', 12, 0),
+    (37, 'Ocenía', 12, 0),
+    (38, '1945', 13, 1),
+    (39, '1975', 13, 0),
+    (40, '1820', 13, 0),
+    (41, '2001', 13, 0),
+    (42, 'Boolean', 14, 0),
+    (43, 'String', 14, 0),
+    (44, 'int', 14, 1),
+    (45, 'Float', 14, 0),
+    (46, 'Gta VI', 15, 0),
+    (47, 'Fortnite', 15, 0),
+    (48, 'Minecraft', 15, 1),
+    (49, 'Tetris', 15, 0),
+    (50, 'GameCube', 16, 0),
+    (51, 'PS5', 16, 0),
+    (52, 'Ps2', 16, 1),
+    (53, 'Nintendo Switch', 16, 0),
+    (54, 'Marte', 17, 0),
+    (55, 'Jupiter', 17, 1),
+    (56, 'Venus', 17, 0),
+    (57, 'Saturno', 17, 0),
+    (58, '5', 18, 0),
+    (59, '2', 18, 0),
+    (60, '3', 18, 0),
+    (61, '7', 18, 1),
+    (62, 'Italia', 19, 0),
+    (63, 'España', 19, 0),
+    (64, 'Alemania', 19, 0),
+    (65, 'Francia', 19, 1),
+    (66, 'León', 20, 0),
+    (67, 'Caballo', 20, 0),
+    (68, 'Guepardo', 20, 1),
+    (69, 'Tigre', 20, 0),
+    (70, 'Mario', 21, 0),
+    (71, 'Link', 21, 1),
+    (72, 'Sonic', 21, 0),
+    (73, 'Kirby', 21, 0),
+    (74, 'Nintendo', 22, 0),
+    (75, 'Ubisoft', 22, 0),
+    (76, 'Nvidia', 22, 0),
+    (77, 'Mojang', 22, 1);
+SET IDENTITY_INSERT dbo.respuesta OFF;
+GO
+/* =========================================================
+   4. PROCEDIMIENTOS DEL MOTOR DE EXAMEN
+   ========================================================= */
+
+CREATE PROCEDURE dbo.sp_Intento_Iniciar
+    @idusuario INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    BEGIN TRY
+        BEGIN TRANSACTION;
+
+        DECLARE @totalPreguntas INT;
+        DECLARE @idintento INT;
+
+        IF NOT EXISTS (SELECT 1 FROM dbo.usuario WHERE idusuario = @idusuario)
+            THROW 50010, 'El usuario no existe.', 1;
+
+        SELECT @totalPreguntas = COUNT(*) FROM dbo.pregunta;
+
+        IF @totalPreguntas = 0
+            THROW 50001, 'No hay preguntas registradas.', 1;
+
+        INSERT INTO dbo.intentoExamen
+            (idusuario, fechaInicio, estado, totalPreguntas, aciertos, nota)
+        VALUES
+            (@idusuario, SYSDATETIME(), 'EnCurso', @totalPreguntas, 0, 0);
+
+        SET @idintento = CONVERT(INT, SCOPE_IDENTITY());
+
+        INSERT INTO dbo.detalleIntento
+            (idintento, idpregunta, preguntaTexto)
+        SELECT @idintento, idpregunta, descripcion
+        FROM dbo.pregunta;
+
+        COMMIT TRANSACTION;
+
+        SELECT @idintento AS idintento, @totalPreguntas AS totalPreguntas;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH
+END;
+GO
+
+CREATE PROCEDURE dbo.sp_Intento_GuardarRespuesta
+    @idintento INT,
+    @idusuario INT,
+    @idpregunta INT,
+    @idrespuesta INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF NOT EXISTS
+    (
+        SELECT 1
+        FROM dbo.intentoExamen
+        WHERE idintento = @idintento
+          AND idusuario = @idusuario
+          AND estado = 'EnCurso'
+    )
+        THROW 50002, 'El intento no existe o ya fue finalizado.', 1;
+
+    UPDATE d
+    SET
+        d.idrespuesta = r.idrespuesta,
+        d.respuestaTexto = r.descripcion,
+        d.esCorrecta = r.correta
+    FROM dbo.detalleIntento AS d
+    INNER JOIN dbo.respuesta AS r
+        ON r.idrespuesta = @idrespuesta
+       AND r.idpregunta = @idpregunta
+    WHERE d.idintento = @idintento
+      AND d.idpregunta = @idpregunta;
+
+    IF @@ROWCOUNT = 0
+        THROW 50003, 'La respuesta no pertenece a la pregunta o el detalle no existe.', 1;
+END;
+GO
+
+CREATE PROCEDURE dbo.sp_Intento_Finalizar
+    @idintento INT,
+    @idusuario INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    DECLARE @total INT;
+    DECLARE @aciertos INT;
+    DECLARE @nota DECIMAL(5,2);
+
+    BEGIN TRY
+        BEGIN TRANSACTION;
+
+        IF NOT EXISTS
+        (
+            SELECT 1
+            FROM dbo.intentoExamen WITH (UPDLOCK, HOLDLOCK)
+            WHERE idintento = @idintento
+              AND idusuario = @idusuario
+        )
+            THROW 50004, 'No se encontró el intento del usuario.', 1;
+
+        IF EXISTS
+        (
+            SELECT 1
+            FROM dbo.intentoExamen
+            WHERE idintento = @idintento
+              AND estado = 'Finalizado'
+        )
+        BEGIN
+            SELECT idintento, totalPreguntas, aciertos, nota, estado
+            FROM dbo.intentoExamen
+            WHERE idintento = @idintento;
+
+            COMMIT TRANSACTION;
+            RETURN;
+        END;
+
+        SELECT @total = totalPreguntas
+        FROM dbo.intentoExamen
+        WHERE idintento = @idintento;
+
+        SELECT @aciertos = COUNT(*)
+        FROM dbo.detalleIntento
+        WHERE idintento = @idintento
+          AND esCorrecta = 1;
+
+        SET @nota =
+            CASE WHEN @total > 0
+                 THEN (@aciertos * 100.0) / @total
+                 ELSE 0
+            END;
+
+        UPDATE dbo.intentoExamen
+        SET
+            fechaFin = SYSDATETIME(),
+            estado = 'Finalizado',
+            aciertos = @aciertos,
+            nota = @nota
+        WHERE idintento = @idintento
+          AND idusuario = @idusuario
+          AND estado = 'EnCurso';
+
+        SELECT idintento, totalPreguntas, aciertos, nota, estado
+        FROM dbo.intentoExamen
+        WHERE idintento = @idintento;
+
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH
+END;
+GO
+
+CREATE PROCEDURE dbo.sp_Intento_HistorialUsuario
+    @idusuario INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT idintento, fechaInicio, fechaFin, estado,
+           totalPreguntas, aciertos, nota
+    FROM dbo.intentoExamen
+    WHERE idusuario = @idusuario
+    ORDER BY fechaInicio DESC;
+END;
+GO
+
+CREATE PROCEDURE dbo.sp_Intento_HistorialTodos
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT
+        i.idintento,
+        i.idusuario,
+        u.correo,
+        i.fechaInicio,
+        i.fechaFin,
+        i.estado,
+        i.totalPreguntas,
+        i.aciertos,
+        i.nota
+    FROM dbo.intentoExamen AS i
+    INNER JOIN dbo.usuario AS u ON i.idusuario = u.idusuario
+    ORDER BY i.fechaInicio DESC;
+END;
+GO
+
+CREATE PROCEDURE dbo.sp_Intento_ObtenerResultado
+    @idintento INT,
+    @idusuario INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT
+        d.idpregunta,
+        d.preguntaTexto,
+        ISNULL(d.respuestaTexto, N'Sin responder') AS respuestaSeleccionada,
+        correcta.descripcion AS respuestaCorrecta,
+        ISNULL(d.esCorrecta, 0) AS esCorrecta
+    FROM dbo.detalleIntento AS d
+    INNER JOIN dbo.intentoExamen AS i ON d.idintento = i.idintento
+    LEFT JOIN dbo.respuesta AS correcta
+        ON correcta.idpregunta = d.idpregunta
+       AND correcta.correta = 1
+    WHERE d.idintento = @idintento
+      AND i.idusuario = @idusuario
+    ORDER BY d.iddetalle;
+END;
+GO
+
+/* =========================================================
+   5. PROCEDIMIENTOS DE PREGUNTAS Y RESPUESTAS
+   ========================================================= */
+
+CREATE PROCEDURE dbo.Preguntas
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT idPregunta, Descripcion
+    FROM dbo.pregunta;
+END;
+GO
+
+CREATE PROCEDURE dbo.Respuestas
+    @codigopregunta INT = 0
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT
+        p.idPregunta,
+        p.Descripcion AS Pregunta,
+        r.idrespuesta,
+        r.Descripcion AS Respuesta
+    FROM dbo.Pregunta AS p
+    INNER JOIN dbo.respuesta AS r ON p.idpregunta = r.idpregunta
+    WHERE p.idPregunta = @codigopregunta;
+END;
+GO
+
+CREATE PROCEDURE dbo.sp_Preguntas_ListarActivas
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT idpregunta, descripcion
+    FROM dbo.pregunta
+    ORDER BY idpregunta;
+END;
+GO
+
+CREATE PROCEDURE dbo.sp_Preguntas_ListarTodas
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT idpregunta, descripcion
+    FROM dbo.pregunta
+    ORDER BY idpregunta;
+END;
+GO
+
+CREATE PROCEDURE dbo.sp_Preguntas_Insertar
+    @descripcion VARCHAR(50)
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF @descripcion IS NULL OR LTRIM(RTRIM(@descripcion)) = ''
+        THROW 50011, 'La descripción de la pregunta es obligatoria.', 1;
+
+    INSERT INTO dbo.pregunta (descripcion) VALUES (@descripcion);
+    SELECT CAST(SCOPE_IDENTITY() AS INT) AS idpregunta;
+END;
+GO
+
+CREATE PROCEDURE dbo.sp_Preguntas_Actualizar
+    @idpregunta INT,
+    @descripcion VARCHAR(50)
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF @descripcion IS NULL OR LTRIM(RTRIM(@descripcion)) = ''
+        THROW 50012, 'La descripción de la pregunta es obligatoria.', 1;
+
+    IF NOT EXISTS (SELECT 1 FROM dbo.pregunta WHERE idpregunta = @idpregunta)
+        THROW 50013, 'La pregunta no existe.', 1;
+
+    UPDATE dbo.pregunta
+    SET descripcion = @descripcion
+    WHERE idpregunta = @idpregunta;
+END;
+GO
+
+CREATE PROCEDURE dbo.sp_Preguntas_Eliminar
+    @idpregunta INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF NOT EXISTS (SELECT 1 FROM dbo.pregunta WHERE idpregunta = @idpregunta)
+        THROW 50014, 'La pregunta no existe.', 1;
+
+    IF EXISTS (SELECT 1 FROM dbo.detalleIntento WHERE idpregunta = @idpregunta)
+        THROW 50015, 'No se puede eliminar una pregunta que ya fue utilizada en un intento.', 1;
+
+    IF EXISTS (SELECT 1 FROM dbo.examen WHERE idpregunta = @idpregunta)
+        THROW 50016, 'No se puede eliminar una pregunta que está asociada a un examen.', 1;
+
+    DELETE FROM dbo.respuesta WHERE idpregunta = @idpregunta;
+    DELETE FROM dbo.pregunta WHERE idpregunta = @idpregunta;
+END;
+GO
+
+CREATE PROCEDURE dbo.sp_Respuestas_PorPregunta
+    @idpregunta INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    -- No se expone la columna correta durante el examen.
+    SELECT idrespuesta, descripcion
+    FROM dbo.respuesta
+    WHERE idpregunta = @idpregunta
+    ORDER BY idrespuesta;
+END;
+GO
+
+CREATE PROCEDURE dbo.sp_Respuestas_ListarPorPreguntaAdmin
+    @idpregunta INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT idrespuesta, descripcion, correta
+    FROM dbo.respuesta
+    WHERE idpregunta = @idpregunta
+    ORDER BY idrespuesta;
+END;
+GO
+
+CREATE PROCEDURE dbo.sp_Respuestas_Insertar
+    @descripcion VARCHAR(50),
+    @idpregunta INT,
+    @correta BIT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF @descripcion IS NULL OR LTRIM(RTRIM(@descripcion)) = ''
+        THROW 50021, 'La descripción de la respuesta es obligatoria.', 1;
+
+    IF NOT EXISTS (SELECT 1 FROM dbo.pregunta WHERE idpregunta = @idpregunta)
+        THROW 50022, 'La pregunta no existe.', 1;
+
+    IF @correta = 1 AND EXISTS
+    (
+        SELECT 1 FROM dbo.respuesta
+        WHERE idpregunta = @idpregunta AND correta = 1
+    )
+        THROW 50023, 'Esta pregunta ya tiene otra respuesta correcta.', 1;
+
+    INSERT INTO dbo.respuesta (descripcion, idpregunta, correta)
+    VALUES (@descripcion, @idpregunta, @correta);
+END;
+GO
+
+CREATE PROCEDURE dbo.sp_Respuestas_Actualizar
+    @idrespuesta INT,
+    @descripcion VARCHAR(50),
+    @correta BIT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    DECLARE @idpregunta INT;
+
+    SELECT @idpregunta = idpregunta
+    FROM dbo.respuesta
+    WHERE idrespuesta = @idrespuesta;
+
+    IF @idpregunta IS NULL
+        THROW 50024, 'La respuesta no existe.', 1;
+
+    IF @descripcion IS NULL OR LTRIM(RTRIM(@descripcion)) = ''
+        THROW 50025, 'La descripción es obligatoria.', 1;
+
+    IF @correta = 1 AND EXISTS
+    (
+        SELECT 1 FROM dbo.respuesta
+        WHERE idpregunta = @idpregunta
+          AND correta = 1
+          AND idrespuesta <> @idrespuesta
+    )
+        THROW 50026, 'Esta pregunta ya tiene otra respuesta correcta.', 1;
+
+    UPDATE dbo.respuesta
+    SET descripcion = @descripcion,
+        correta = @correta
+    WHERE idrespuesta = @idrespuesta;
+END;
+GO
+
+CREATE PROCEDURE dbo.sp_Respuestas_Eliminar
+    @idrespuesta INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF NOT EXISTS (SELECT 1 FROM dbo.respuesta WHERE idrespuesta = @idrespuesta)
+        THROW 50027, 'La respuesta no existe.', 1;
+
+    IF EXISTS (SELECT 1 FROM dbo.detalleIntento WHERE idrespuesta = @idrespuesta)
+        THROW 50028, 'No se puede eliminar una respuesta que ya fue utilizada en un intento.', 1;
+
+    DELETE FROM dbo.respuesta WHERE idrespuesta = @idrespuesta;
+END;
+GO
+
+/* =========================================================
+   6. PROCEDIMIENTOS DE ROLES
+   ========================================================= */
+
+CREATE PROCEDURE dbo.sp_Roles_Listar
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT idrol, descripcion FROM dbo.roles ORDER BY idrol;
+END;
+GO
+
+CREATE PROCEDURE dbo.sp_Roles_Insertar
+    @descripcion VARCHAR(50)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    INSERT INTO dbo.roles (descripcion) VALUES (@descripcion);
+END;
+GO
+
+CREATE PROCEDURE dbo.sp_Roles_Actualizar
+    @idrol INT,
+    @descripcion VARCHAR(50)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE dbo.roles SET descripcion = @descripcion WHERE idrol = @idrol;
+END;
+GO
+
+CREATE PROCEDURE dbo.sp_Roles_Eliminar
+    @idrol INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF @idrol IN (1, 2, 3)
+        THROW 50031, 'No se pueden eliminar los roles del sistema.', 1;
+
+    IF EXISTS (SELECT 1 FROM dbo.usuario WHERE idrol = @idrol)
+        THROW 50032, 'No se puede eliminar un rol que está asignado a usuarios.', 1;
+
+    DELETE FROM dbo.roles WHERE idrol = @idrol;
+END;
+GO
+
+/* =========================================================
+   7. PROCEDIMIENTOS DE TIPOS
+   ========================================================= */
+
+CREATE PROCEDURE dbo.sp_Tipo_Listar
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT idtipo, descripcion FROM dbo.tipo ORDER BY idtipo;
+END;
+GO
+
+CREATE PROCEDURE dbo.sp_Tipo_Insertar
+    @descripcion VARCHAR(30)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    INSERT INTO dbo.tipo (descripcion) VALUES (@descripcion);
+END;
+GO
+
+CREATE PROCEDURE dbo.sp_Tipo_Actualizar
+    @idtipo INT,
+    @descripcion VARCHAR(30)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE dbo.tipo SET descripcion = @descripcion WHERE idtipo = @idtipo;
+END;
+GO
+
+CREATE PROCEDURE dbo.sp_Tipo_Eliminar
+    @idtipo INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    DELETE FROM dbo.tipo WHERE idtipo = @idtipo;
+END;
+GO
+
+/* =========================================================
+   8. PROCEDIMIENTOS DE PERSONAS
+   ========================================================= */
+
+CREATE PROCEDURE dbo.sp_Persona_Listar
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT
+        p.idpersona,
+        p.nombre,
+        p.tipoEmpleado,
+        p.idtipo,
+        t.descripcion AS descripcionTipo
+    FROM dbo.persona AS p
+    LEFT JOIN dbo.tipo AS t ON p.idtipo = t.idtipo
+    ORDER BY p.idpersona;
+END;
+GO
+
+CREATE PROCEDURE dbo.sp_Persona_Insertar
+    @nombre VARCHAR(100),
+    @tipoEmpleado NVARCHAR(20),
+    @idtipo INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    INSERT INTO dbo.persona (nombre, tipoEmpleado, idtipo)
+    VALUES (@nombre, @tipoEmpleado, @idtipo);
+END;
+GO
+
+CREATE PROCEDURE dbo.sp_Persona_Actualizar
+    @idpersona INT,
+    @nombre VARCHAR(100),
+    @tipoEmpleado NVARCHAR(20),
+    @idtipo INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    UPDATE dbo.persona
+    SET nombre = @nombre,
+        tipoEmpleado = @tipoEmpleado,
+        idtipo = @idtipo
+    WHERE idpersona = @idpersona;
+END;
+GO
+
+CREATE PROCEDURE dbo.sp_Persona_Eliminar
+    @idpersona INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF EXISTS (SELECT 1 FROM dbo.usuario WHERE idpersona = @idpersona)
+        THROW 50041, 'No se puede eliminar una persona asociada a un usuario.', 1;
+
+    DELETE FROM dbo.persona WHERE idpersona = @idpersona;
+END;
+GO
+
+/* =========================================================
+   9. PROCEDIMIENTOS DE USUARIOS
+   ========================================================= */
+
+CREATE PROCEDURE dbo.sp_Usuario_Listar
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT
+        u.idusuario,
+        u.correo,
+        u.idrol,
+        u.idpersona,
+        r.descripcion AS descripcionRol,
+        p.nombre AS nombrePersona
+    FROM dbo.usuario AS u
+    LEFT JOIN dbo.roles AS r ON u.idrol = r.idrol
+    LEFT JOIN dbo.persona AS p ON u.idpersona = p.idpersona
+    ORDER BY u.idusuario;
+END;
+GO
+
+CREATE PROCEDURE dbo.sp_Usuario_ObtenerPorCorreo
+    @correo VARCHAR(255)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT idusuario, correo, clave, idrol, idpersona
+    FROM dbo.usuario
+    WHERE correo = @correo;
+END;
+GO
+
+CREATE PROCEDURE dbo.sp_Usuario_Insertar
+    @correo VARCHAR(50),
+    @clave VARCHAR(200),
+    @idrol INT = NULL,
+    @idpersona INT = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF EXISTS (SELECT 1 FROM dbo.usuario WHERE correo = @correo)
+        THROW 50051, 'El correo ya está registrado.', 1;
+
+    INSERT INTO dbo.usuario (correo, clave, idrol, idpersona)
+    VALUES (@correo, @clave, @idrol, @idpersona);
+END;
+GO
+
+CREATE PROCEDURE dbo.sp_Usuario_Actualizar
+    @idusuario INT,
+    @correo VARCHAR(50),
+    @clave VARCHAR(200),
+    @idrol INT = NULL,
+    @idpersona INT = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF NOT EXISTS (SELECT 1 FROM dbo.usuario WHERE idusuario = @idusuario)
+        THROW 50052, 'El usuario no existe.', 1;
+
+    IF EXISTS
+    (
+        SELECT 1 FROM dbo.usuario
+        WHERE correo = @correo AND idusuario <> @idusuario
+    )
+        THROW 50053, 'El correo ya está registrado.', 1;
+
+    UPDATE dbo.usuario
+    SET correo = @correo,
+        clave = @clave,
+        idrol = @idrol,
+        idpersona = @idpersona
+    WHERE idusuario = @idusuario;
+END;
+GO
+
+CREATE PROCEDURE dbo.sp_Usuario_Eliminar
+    @idusuario INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF NOT EXISTS (SELECT 1 FROM dbo.usuario WHERE idusuario = @idusuario)
+        THROW 50054, 'El usuario no existe.', 1;
+
+    IF EXISTS (SELECT 1 FROM dbo.examen WHERE idusuario = @idusuario)
+       OR EXISTS (SELECT 1 FROM dbo.intentoExamen WHERE idusuario = @idusuario)
+        THROW 50055, 'No se puede eliminar el usuario porque tiene exámenes o intentos registrados.', 1;
+
+    DELETE FROM dbo.usuario WHERE idusuario = @idusuario;
+END;
+GO
+
+CREATE PROCEDURE dbo.sp_Usuario_ActualizarClave
+    @idusuario INT,
+    @clave VARCHAR(200)
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    UPDATE dbo.usuario
+    SET clave = @clave
+    WHERE idusuario = @idusuario;
+
+    IF @@ROWCOUNT = 0
+        THROW 50056, 'El usuario no existe.', 1;
+END;
+GO
+
+/* =========================================================
+   10. COMPROBACIONES FINALES
+   ========================================================= */
+
+SELECT 'Base de datos creada correctamente' AS Resultado;
+SELECT name AS Tabla
+FROM sys.tables
+WHERE is_ms_shipped = 0
+ORDER BY name;
+
+SELECT name AS Procedimiento
+FROM sys.procedures
+WHERE is_ms_shipped = 0
+ORDER BY name;
+
+SELECT
+    p.idpregunta,
+    p.descripcion AS Pregunta,
+    COUNT(r.idrespuesta) AS CantidadRespuestas,
+    SUM(CASE WHEN r.correta = 1 THEN 1 ELSE 0 END) AS RespuestasCorrectas
+FROM dbo.pregunta AS p
+LEFT JOIN dbo.respuesta AS r ON r.idpregunta = p.idpregunta
+GROUP BY p.idpregunta, p.descripcion
+ORDER BY p.idpregunta;
+GO
+
+
+
+
+
+
+
+
+
+
+USE ExamenDB;
+GO
+
+DBCC CHECKCONSTRAINTS;
+
+
+
+SET IDENTITY_INSERT dbo.persona ON;
+
+INSERT INTO dbo.persona (idpersona, nombre, tipoEmpleado, idtipo)
+VALUES (1, 'Usuario Prueba', NULL, 1);
+
+SET IDENTITY_INSERT dbo.persona OFF;
+GO
+
+SET IDENTITY_INSERT dbo.usuario ON;
+
+INSERT INTO dbo.usuario (idusuario, correo, clave, idrol, idpersona)
+VALUES (1, 'prueba@examen.com', 'ClaveTemporal123', 2, 1);
+
+SET IDENTITY_INSERT dbo.usuario OFF;
+GO
+
+
+
+
+
+
+
+

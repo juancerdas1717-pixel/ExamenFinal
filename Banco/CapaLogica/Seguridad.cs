@@ -14,7 +14,7 @@ namespace Banco.CapaLogica
             {
                 rng.GetBytes(salt);
             }
-
+            //Aqui esta el metodo de seguridad implementado en passwords
             using (var pbkdf2 = new Rfc2898DeriveBytes(
                 password, salt, 100000))
             {
